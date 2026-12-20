@@ -634,7 +634,7 @@ let rvTop = 0;
     g.position.set(RV.x - 28.5 + (i % 2) * 2.4 + r() * 0.4, 0, RV.z + 1.2 + Math.floor(i / 2) * 2.0 + 0.55); scene.add(g); }
   // warm golden coastal light + turquoise beach glow
   [[-8, 2, 900], [6, -4, 600], [-18, 10, 500], [14, 8, 450]].forEach(([x, z, I]) => { const l = new THREE.PointLight(0xffc46b, I * 1.6, 70, 2); l.position.set(RV.x + x, rvTop + 7, RV.z + z); scene.add(l); });   // above the skyline: no light inside a tower
-  [[-20, 18], [10, 20], [-30, -6], [24, -10]].forEach(([x, z]) => { const l = new THREE.PointLight(COL.turquoise, 110, 20, 2); l.position.set(RV.x + x, 5.5, RV.z + z);   // kept clear of palm crowns scene.add(l); });
+  [[-20, 18], [10, 20], [-30, -6], [24, -10]].forEach(([x, z]) => { const l = new THREE.PointLight(COL.turquoise, 110, 20, 2); l.position.set(RV.x + x, 5.5, RV.z + z); scene.add(l); });   // kept clear of palm crowns
   for (const [c, sc, y, o] of [[0xffc870, 95, 10, 0.2], [0x3ff0dc, 80, 1, 0.08]]) { const g = addSprite(TEX.soft, c, sc, new THREE.Vector3(RV.x - 4, y, RV.z + 2), o); g.material.depthTest = false; g.renderOrder = 5; }
 }
 
