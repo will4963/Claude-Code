@@ -259,8 +259,8 @@ function windowTex() {
   const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d');
   g.fillStyle = '#05070a'; g.fillRect(0, 0, 64, 256);
   const r = mulberry32(77);
-  for (let y = 4; y < 256; y += 8) for (let x = 3; x < 64; x += 7) {
-    const v = r(); if (v < 0.62) { const w = 0.55 + r() * 0.45; g.fillStyle = v < 0.08 ? `rgba(120,230,255,${w})` : `rgba(255,${Math.floor(190 + r() * 50)},${Math.floor(110 + r() * 60)},${w})`; g.fillRect(x, y, 4, 4); }
+  for (let y = 2; y < 256; y += 8) for (let x = 1; x < 64; x += 7) {
+    const v = r(); if (v < 0.7) { const w = 0.55 + r() * 0.45; g.fillStyle = v < 0.08 ? `rgba(120,230,255,${w})` : `rgba(255,${Math.floor(190 + r() * 50)},${Math.floor(110 + r() * 60)},${w})`; g.fillRect(x, y, 6, 6); }   // big panels so lit towers read at distance
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
@@ -596,7 +596,10 @@ let rvTop = 0;
 {
   const r = mulberry32(42);
   const winTex = windowTex();
-  const bMat = new THREE.MeshStandardMaterial({ color: 0x1a2230, roughness: 0.25, metalness: 0.7, emissive: 0xffffff, emissiveMap: winTex, emissiveIntensity: 3.2, envMapIntensity: 1 });
+  const bMat = new THREE.MeshStandardMaterial({ color: 0x080b12, roughness: 0.18, metalness: 0.85, emissive: 0xffffff, emissiveMap: winTex, emissiveIntensity: 3.0 });   // dark glass, windows carry the light
+  bMat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>',
+    '#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance *= vColor;\n#endif'); };   // per-tower glow level + tint
+  const towerTint = [[1.0, 0.62, 0.22], [1.0, 0.82, 0.5], [0.7, 0.88, 1.0], [0.3, 1.0, 0.9]], tcol = new THREE.Color();
   const N = 520; const bld = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), bMat, N);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(); let n = 0, guard = 0;
   while (n < N && guard++ < 60000) {
@@ -608,13 +611,15 @@ let rvTop = 0;
     const hgt = resort ? 0.8 + r() * 1.4 : 1.0 + core * (3 + Math.pow(r(), 2.2) * 15) + r() * 1.2;
     const w = resort ? 1.4 + r() * 1.2 : 0.6 + r() * 0.7;
     s.set(w, hgt, resort ? 0.55 : 0.6 + r() * 0.6); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.round(r() * 2) * 0.2 - 0.2);
+    const tk = r(), tint = towerTint[tk < 0.55 ? 0 : tk < 0.85 ? 1 : tk < 0.96 ? 2 : 3], lvl = r() < 0.32 ? 2.2 + r() * 1.8 : 0.08 + r() * 0.35;   // a third blaze (bloom), the rest stay dim
+    tcol.setRGB(tint[0] * lvl, tint[1] * lvl, tint[2] * lvl); bld.setColorAt(n, tcol);
     p.set(RV.x + lx, y + hgt / 2 - 0.1, RV.z + lz); m.compose(p, q, s); bld.setMatrixAt(n++, m); rvTop = Math.max(rvTop, y + hgt);
   }
   bld.count = n; bld.castShadow = true; scene.add(bld);
   // city glitter (street lights)
   const pts = []; for (let i = 0; i < 2600; i++) { const lx = (r() - 0.5) * 64, lz = (r() - 0.5) * 48; const y = hRV(lx, lz); if (y > 0.7) pts.push(RV.x + lx, y + 0.15, RV.z + lz); }
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-  scene.add(new THREE.Points(pg, new THREE.PointsMaterial({ color: new THREE.Color(0xffd28a).multiplyScalar(2.2), size: 0.32, sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false })));
+  scene.add(new THREE.Points(pg, new THREE.PointsMaterial({ color: new THREE.Color(0xffa63a).multiplyScalar(1.4), size: 0.3, sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false })));
   // palms along the golden-white shore
   const palmN = 420; const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03, 0.05, 0.9, 5), std(0x5a4a36), palmN);
   const crown = new THREE.InstancedMesh(new THREE.ConeGeometry(0.4, 0.22, 7, 1, true), std(0x2f6b3a, { side: THREE.DoubleSide }), palmN);
@@ -633,9 +638,9 @@ let rvTop = 0;
     const lt = new THREE.Mesh(new THREE.BoxGeometry(L * 0.5, 0.04, 0.31), glow(0xffe0a8, 2.5)); lt.position.set(-L * 0.08, 0.3, 0); g.add(lt);
     g.position.set(RV.x - 28.5 + (i % 2) * 2.4 + r() * 0.4, 0, RV.z + 1.2 + Math.floor(i / 2) * 2.0 + 0.55); scene.add(g); }
   // warm golden coastal light + turquoise beach glow
-  [[-8, 2, 900], [6, -4, 600], [-18, 10, 500], [14, 8, 450]].forEach(([x, z, I]) => { const l = new THREE.PointLight(0xffc46b, I * 1.6, 70, 2); l.position.set(RV.x + x, rvTop + 7, RV.z + z); scene.add(l); });   // above the skyline: no light inside a tower
+  [[-8, 2, 900], [6, -4, 600], [-18, 10, 500], [14, 8, 450]].forEach(([x, z, I]) => { const l = new THREE.PointLight(0xffc46b, I * 0.55, 70, 2); l.position.set(RV.x + x, rvTop + 7, RV.z + z); scene.add(l); });   // above the skyline: no light inside a tower
   [[-20, 18], [10, 20], [-30, -6], [24, -10]].forEach(([x, z]) => { const l = new THREE.PointLight(COL.turquoise, 110, 20, 2); l.position.set(RV.x + x, 5.5, RV.z + z); scene.add(l); });   // kept clear of palm crowns
-  for (const [c, sc, y, o] of [[0xffc870, 95, 10, 0.2], [0x3ff0dc, 80, 1, 0.08]]) { const g = addSprite(TEX.soft, c, sc, new THREE.Vector3(RV.x - 4, y, RV.z + 2), o); g.material.depthTest = false; g.renderOrder = 5; }
+  // coastal glow comes from bloom on the windows and lagoon, not a haze sprite (a sprite veiled the skyline)
 }
 
 /* =========================================================================
